@@ -1,0 +1,15 @@
+# Python
+pycache/
+*.py[cod]
+*$py.class
+
+#Virtual Environment
+venv/
+.venv/
+
+# User Data
+piper/
+
+# OS-specific
+.DS_Store
+Thumbs.db

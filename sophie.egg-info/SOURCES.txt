@@ -1,0 +1,17 @@
+LICENSE
+README.md
+pyproject.toml
+sophie/__init__.py
+sophie/__main__.py
+sophie/application.py
+sophie/config.py
+sophie/exceptions.py
+sophie/generation.py
+sophie/playback.py
+sophie/ui_settings.py
+sophie/ui_window.py
+sophie/utils.py
+sophie.egg-info/PKG-INFO
+sophie.egg-info/SOURCES.txt
+sophie.egg-info/dependency_links.txt
+sophie.egg-info/top_level.txt

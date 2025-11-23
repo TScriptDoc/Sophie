@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="com.sophie.ttsplayer" path="/com/sophie/ttsplayer/">
+
+    <key name="piper-executable" type="s">
+      <default>""</default>
+      <summary>The absolute path to the 'piper' executable</summary>
+      <description>
+        This is the full path to the piper TTS binary.
+      </description>
+    </key>
+    
+    <key name="model-path" type="s">
+      <default>""</default>
+      <summary>The absolute path to the default .onnx model file</summary>
+      <description>
+        This is the full path to the .onnx voice model file. The application
+        will automatically look for the corresponding .onnx.json file.
+      </description>
+    </key>
+    
+    <key name="seek-amount" type="d">
+      <default>10.0</default>
+      <summary>Seek time in seconds</summary>
+      <description>
+        The number of seconds to jump forward or backward.
+      </description>
+    </key>
+
+    <!-- NEW VOICE SETTINGS -->
+    <key name="voice-length-scale" type="d">
+      <default>1.0</default>
+      <summary>Voice speed (0.1-2.0). Lower is faster.</summary>
+      <description>
+        Controls the speed of the voice. Lower values are faster, higher values are slower.
+      </description>
+    </key>
+    
+    <key name="voice-noise-scale" type="d">
+      <default>0.667</default>
+      <summary>Voice expressiveness (0.0-1.0).</summary>
+      <description>
+        Controls the expressiveness or "noise" in the voice.
+      </description>
+    </key>
+
+    <key name="voice-noise-w" type="d">
+      <default>0.8</default>
+      <summary>Phoneme variation (0.0-1.0).</summary>
+      <description>
+        Controls the variation in phoneme pronunciation.
+      </description>
+    </key>
+    
+    <key name="voice-speaker-id" type="i">
+      <default>0</default>
+      <summary>Speaker ID for multi-speaker models.</summary>
+      <description>
+        The speaker ID to use (for models with more than one speaker).
+      </description>
+    </key>
+
+    <key name="start-reading-on-launch" type="b">
+      <default>true</default>
+      <summary>Start reading immediately on launch</summary>
+      <description>
+        If true, the app will automatically fetch selected text and start
+        reading when it's first opened.
+      </description>
+    </key>
+
+
+  </schema>
+</schemalist>
