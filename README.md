@@ -1,6 +1,7 @@
 # Sophie TTS Player
 
-A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null"). Built and tested on Fedora 43/Gnome 49.
+A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null"). 
+This app was built and tested on Fedora 43/Gnome 49.
 
 ## Why Sophie?
 
