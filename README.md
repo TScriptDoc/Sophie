@@ -1,6 +1,12 @@
 # Sophie TTS Player
 
-A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null").
+A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null"). Built and tested on Fedora 43/Gnome 49.
+
+## Why Sophie?
+
+I created Sophie out of necessity. As a medical student and a doctor committed to continued education, I have to consume massive amounts of text daily.
+
+However, I also have ADHD, which makes keeping pace with large blocks of text a constant struggle. I found that having the text read aloud while I follow along helps keep my eyes (and ears) on the line, improving my focus and retention. Sophie is the tool I built to be that helper—simple, unobtrusive, and effective.
 
 This project was refactored from a single 1000-line script into a modular Python package for better maintainability and extensibility.
 
@@ -49,8 +55,7 @@ Sophie/
 
 ## How to Run
 
-1. **Organize Files**: Ensure all files listed above are in their correct directories.
-    
+1. **Organize Files**: Ensure all files listed above are in their correct directories.    
 2. **Install Dependencies (3 Steps)**:    
     **A. System Build Dependencies (Fedora/GNOME)** These are required to _build_ the PyGObject wrapper.
     
@@ -110,3 +115,19 @@ cd /home/tiago/Projects/Sophie/
 # This automatically handles the python path
 ./venv/bin/python3 -m sophie
 ```
+
+## Future Roadmap
+
+We have exciting plans to make Sophie an even more powerful study companion:
+
+- **AI Integration**: Integrate LLMs (Large Language Models) to summarize selected text before reading or to extract key topics.    
+- **Smart Sectioning**: Automatically detect headers and sections in long texts to allow chapter-based navigation.    
+- **Highlight Follow-Along**: (Experimental) Visual highlighting of the text being read in real-time.    
+- **Multi-Language Support**: Easy UI for downloading and switching between different language models.    
+
+## Contributing
+
+Sophie is an open-source project, and contributions are welcome! Whether you are a developer, a designer, or just have a great idea, I'd love to hear from you.
+- **Found a bug?** Please open an Issue on GitHub.    
+- **Have a feature request?** Submit a suggestion in the Issues tab.    
+- **Want to improve the code?** Fork the
