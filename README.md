@@ -5,11 +5,7 @@ This app was built and tested on Fedora 43/Gnome 49.
 
 ## Why Sophie?
 
-I created Sophie out of necessity. As a medical student and a doctor committed to continued education, I have to consume massive amounts of text daily.
-
-However, I also have ADHD, which makes keeping pace with large blocks of text a constant struggle. I found that having the text read aloud while I follow along helps keep my eyes (and ears) on the line, improving my focus and retention. Sophie is the tool I built to be that helper—simple, unobtrusive, and effective.
-
-This project was refactored from a single 1000-line script into a modular Python package for better maintainability and extensibility.
+I created Sophie out of necessity. In my daily life, I have to consume massive amounts of text. I also have ADHD, which makes keeping pace with large blocks of text a constant struggle. I found that having the text read aloud while I follow along helps keep my eyes (and ears) on the line, improving my focus and retention. Sophie is the tool I built to be that helper—simple, unobtrusive, and effective.
 
 ## Features
 
