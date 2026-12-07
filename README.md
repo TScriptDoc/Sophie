@@ -3,6 +3,17 @@
 A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null").
 
 This project was refactored from a single 1000-line script into a modular Python package for better maintainability.
+
+## Screenshots
+
+| Main Player | Application Menu |
+| :---: | :---: |
+| ![Sophie Main Player](docs/screenshots/player.png) | ![Application Menu](docs/screenshots/menu.png) |
+
+| Preferences — General & Voice | Preferences — Models Manager |
+| :---: | :---: |
+| ![General Preferences](docs/screenshots/preferences-general.png) | ![Models Manager](docs/screenshots/preferences-models.png) |
+
 ## Features
 
 - **Select & Read**: Highlight text anywhere and press a hotkey (not included) to have Sophie read it.    
