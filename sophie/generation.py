@@ -25,6 +25,7 @@ class GenerationService:
         self.generation_thread = None
         self.generation_process = None
         self.is_generation_cancelled = False
+        self._generation_id = 0
         self.temp_wav = None
         self.temp_mp3 = None
 
@@ -42,40 +43,54 @@ class GenerationService:
     def generate(self, text_to_read, on_step_update, on_complete, on_error, on_cancel):
         """Starts the audio generation thread."""
         if self.generation_thread and self.generation_thread.is_alive():
-            on_error("Generation is already in progress.")
-            return
+            self.cancel(wait=True)
 
         self._cleanup_temp_files() # Clean up old files before starting
         self.is_generation_cancelled = False
+        self._generation_id += 1
+        gen_id = self._generation_id
         
         # Prepare temp file paths
         pid = os.getpid()
         timestamp = datetime.now().microsecond
         temp_dir = Path(tempfile.gettempdir())
-        self.temp_wav = temp_dir / f"piper_tts_{pid}.wav"
-        self.temp_mp3 = temp_dir / f"piper_tts_{pid}_{timestamp}.mp3"
+        self.temp_wav = temp_dir / f"piper_tts_{pid}_{gen_id}.wav"
+        self.temp_mp3 = temp_dir / f"piper_tts_{pid}_{gen_id}_{timestamp}.mp3"
 
         self.generation_thread = threading.Thread(
             target=self._generation_thread_target,
-            args=(text_to_read, on_step_update, on_complete, on_error, on_cancel),
+            args=(gen_id, text_to_read, on_step_update, on_complete, on_error, on_cancel),
             daemon=True
         )
         self.generation_thread.start()
 
-    def cancel(self):
+    def cancel(self, wait=False):
         """Signals the generation thread to cancel."""
-        if not self.generation_thread or not self.generation_thread.is_alive():
+        thread = self.generation_thread
+        if not thread or not thread.is_alive():
             return
 
         self.is_generation_cancelled = True
-        if self.generation_process:
+        proc = self.generation_process
+        if proc:
             try:
-                self.generation_process.terminate()
+                proc.terminate()
             except Exception as e:
                 print(f"Error terminating generation process: {e}", file=sys.stderr)
+        if wait:
+            thread.join(timeout=2.0)
 
-    def _generation_thread_target(self, text, on_step_update, on_complete, on_error, on_cancel):
+    def _generation_thread_target(self, gen_id, text, on_step_update, on_complete, on_error, on_cancel):
         """The actual work of generating audio. Runs in a separate thread."""
+        temp_wav = self.temp_wav
+        temp_mp3 = self.temp_mp3
+
+        def is_stale():
+            return gen_id != self._generation_id
+
+        def dispatch(cb, *args):
+            if not is_stale():
+                GLib.idle_add(cb, *args)
         
         try:
             ffmpeg_path = utils.find_ffmpeg()
@@ -106,15 +121,21 @@ class GenerationService:
             if not Path(model_config).exists():
                 raise FileNotFoundError(f"Model config not found at: {model_config}")
 
+            compatible, compat_note = utils.check_model_compatibility(model_path)
+            if not compatible:
+                raise RuntimeError(
+                    f"{compat_note}\n\nOpen Preferences → Models and click Re-download to install the compatible voice model."
+                )
+
             # --- Step 1: Piper (Text to WAV) ---
-            GLib.idle_add(on_step_update, "1/2: Generating (piper)...")
+            dispatch(on_step_update, "1/2: Generating (piper)...")
             
             # UPDATED: Add new voice arguments to the command
             piper_cmd = [
                 piper_exe,
                 "--model", model_path,
                 "--config", model_config,
-                "--output_file", str(self.temp_wav),
+                "--output_file", str(temp_wav),
                 # --- NEW ARGS ---
                 "--length_scale", str(length_scale),
                 "--noise_scale", str(noise_scale),
@@ -122,62 +143,69 @@ class GenerationService:
                 "--speaker", str(speaker_id)
             ]
             
-            self.generation_process = subprocess.Popen(piper_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            proc = subprocess.Popen(piper_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            self.generation_process = proc
             try:
-                _, stderr_data = self.generation_process.communicate(input=text.encode('utf-8'))
+                _, stderr_data = proc.communicate(input=text.encode('utf-8'))
             except Exception as e:
-                if self.is_generation_cancelled:
+                if self.is_generation_cancelled or is_stale():
                     raise OperationCanceledError("Piper cancelled")
                 raise e
 
-            return_code = self.generation_process.poll()
-            if self.is_generation_cancelled: raise OperationCanceledError("Piper cancelled")
+            return_code = proc.poll()
+            if self.is_generation_cancelled or is_stale(): raise OperationCanceledError("Piper cancelled")
             if return_code != 0:
                 error_output = stderr_data.decode('utf-8') if stderr_data else "Unknown error"
                 raise subprocess.CalledProcessError(return_code, piper_cmd, stderr=error_output)
 
-            if self.is_generation_cancelled: raise OperationCanceledError("Cancelled before ffmpeg")
+            if self.is_generation_cancelled or is_stale(): raise OperationCanceledError("Cancelled before ffmpeg")
 
             # --- Step 2: FFMPEG (WAV to MP3) ---
-            GLib.idle_add(on_step_update, "2/2: Converting (ffmpeg)...")
-            ffmpeg_cmd = [ffmpeg_path, "-i", str(self.temp_wav), "-codec:a", "libmp3lame", "-q:a", "2", "-y", str(self.temp_mp3)]
+            dispatch(on_step_update, "2/2: Converting (ffmpeg)...")
+            ffmpeg_cmd = [ffmpeg_path, "-i", str(temp_wav), "-codec:a", "libmp3lame", "-q:a", "2", "-y", str(temp_mp3)]
             
-            self.generation_process = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-            _, stderr_data = self.generation_process.communicate()
-            return_code = self.generation_process.poll()
-            if self.is_generation_cancelled: raise OperationCanceledError("FFMPEG cancelled")
+            proc = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            self.generation_process = proc
+            _, stderr_data = proc.communicate()
+            return_code = proc.poll()
+            if self.is_generation_cancelled or is_stale(): raise OperationCanceledError("FFMPEG cancelled")
             if return_code != 0:
                 error_output = stderr_data.decode('utf-8') if stderr_data else "Unknown error"
                 raise subprocess.CalledProcessError(return_code, ffmpeg_cmd, stderr=error_output)
 
-            self.generation_process = None
+            if not is_stale():
+                self.generation_process = None
             # Success!
-            GLib.idle_add(on_complete, self.temp_mp3)
+            dispatch(on_complete, temp_mp3)
 
         except OperationCanceledError:
-            self.generation_process = None
-            self._cleanup_temp_files()
-            GLib.idle_add(on_cancel)
+            if temp_mp3 and temp_mp3.exists():
+                try: temp_mp3.unlink()
+                except Exception: pass
+            dispatch(on_cancel)
             
         except (FileNotFoundError, subprocess.CalledProcessError, MissingDependencyError) as e:
-            self.generation_process = None
             stderr_out = e.stderr if hasattr(e, 'stderr') else str(e)
             error_msg = f"Generation ERROR: {stderr_out}\n\nCommand: {' '.join(e.cmd) if hasattr(e, 'cmd') else ''}"
             print(f"Error details: {stderr_out}", file=sys.stderr)
-            self._cleanup_temp_files()
-            GLib.idle_add(on_error, error_msg)
+            if temp_mp3 and temp_mp3.exists():
+                try: temp_mp3.unlink()
+                except Exception: pass
+            dispatch(on_error, error_msg)
         except Exception as e:
-            self.generation_process = None
             error_msg = f"Unknown generation error: {e}"
             print(f"Error details: {e}", file=sys.stderr)
-            self._cleanup_temp_files()
-            GLib.idle_add(on_error, error_msg)
+            if temp_mp3 and temp_mp3.exists():
+                try: temp_mp3.unlink()
+                except Exception: pass
+            dispatch(on_error, error_msg)
         finally:
             # Clean up the WAV file, but keep the MP3
-            if self.temp_wav and self.temp_wav.exists():
-                try: self.temp_wav.unlink()
+            if temp_wav and temp_wav.exists():
+                try: temp_wav.unlink()
                 except Exception: pass
             
-            # Signal that the thread is finished
-            self.generation_thread = None
-            self.generation_process = None
+            # Signal that the thread is finished only if no newer generation replaced it
+            if not is_stale():
+                self.generation_thread = None
+                self.generation_process = None

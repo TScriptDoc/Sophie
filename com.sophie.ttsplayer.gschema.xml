@@ -60,15 +60,5 @@
       </description>
     </key>
 
-    <key name="start-reading-on-launch" type="b">
-      <default>true</default>
-      <summary>Start reading immediately on launch</summary>
-      <description>
-        If true, the app will automatically fetch selected text and start
-        reading when it's first opened.
-      </description>
-    </key>
-
-
   </schema>
 </schemalist>

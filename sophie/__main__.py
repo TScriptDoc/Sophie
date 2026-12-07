@@ -33,27 +33,12 @@ except ImportError as e:
 if __name__ == "__main__":
     app = None
     exit_status = 0
-    pid_file = Path(tempfile.gettempdir()) / "piper_player.pid"
 
     try:
-        app = TTSPlayerApplication(pid_file=pid_file)
+        app = TTSPlayerApplication()
         exit_status = app.run(sys.argv)
     except Exception as e:
         print(f"An unexpected error occurred: {e}", file=sys.stderr)
-        # Clean up PID file on hard crash
-        try:
-            if pid_file.exists():
-                pid_file.unlink()
-        except Exception:
-            pass
         exit_status = 1
-    finally:
-        # The application's do_shutdown will also try to remove this,
-        # but this is a final fallback.
-        if pid_file.exists():
-            try:
-                pid_file.unlink()
-            except Exception:
-                pass
 
     sys.exit(exit_status)

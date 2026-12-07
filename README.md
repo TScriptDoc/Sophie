@@ -1,24 +1,17 @@
 # Sophie TTS Player
 
-A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null"). 
-This app was built and tested on Fedora 43/Gnome 49.
+A simple GTK4 application to read selected text aloud using [Piper TTS](https://github.com/rhasspy/piper "null").
 
-## Why Sophie?
-
-I created Sophie out of necessity. In my daily life, I have to consume massive amounts of text. I also have ADHD, which makes keeping pace with large blocks of text a constant struggle. I found that having the text read aloud while I follow along helps keep my eyes (and ears) on the line, improving my focus and retention. Sophie is the tool I built to be that helper—simple, unobtrusive, and effective.
-
+This project was refactored from a single 1000-line script into a modular Python package for better maintainability.
 ## Features
 
-- **Select & Read**: Highlight text anywhere and press a hotkey (via your desktop environment) to have Sophie read it.    
-- **Modern UI**: A clean, responsive GTK4/Adwaita window with a media player interface.    
-- **Mini-Player Mode**: A floating, always-on-top mini-player for unobtrusive control while reading.    
-- **Auto-Setup**: Automatically downloads and installs the Piper TTS binary and voice models if missing.    
-- **Playback Controls**: Play/pause, seek, playback speed control, and text visibility toggle.   
+- **Select & Read**: Highlight text anywhere and press a hotkey (not included) to have Sophie read it.    
+- **Modern UI**: A clean, responsive GTK4 window with a media player interface.   
+- **Playback Controls**: Play/pause, seek, and playback speed control.    
 - **Save Audio**: Save the generated speech as an MP3 file.    
-- **Customizable**: Adjust voice speed, expressiveness, and noise parameters.    
+- **Dependency Checks**: Helps you install missing system tools (`mpv`, `ffmpeg`, `xclip`).    
 
 ## Project Structure
-
 The application is broken into the following components. This structure is ready for GitHub.
 
 ```
@@ -30,43 +23,41 @@ Sophie/
 │
 ├── sophie/                (The main Python package)
 │   ├── __init__.py        (Package marker)
-│   ├── application.py     (Main App class, owns services & windows)
-│   ├── config.py          (GSettings configuration handling)
+│   ├── application.py     (TTSPlayerApplication class)
+│   ├── config.py          (User-specific paths for Piper)
 │   ├── exceptions.py      (Custom error classes)
-│   ├── generation.py      (Service: Runs Piper & FFMPEG)
-│   ├── playback.py        (Service: Controls MPV via IPC)
-│   ├── setup_manager.py   (Service: Checks deps & downloads Piper/Models)
-│   ├── ui_about.py        (The "About" window)
-│   ├── ui_controls.py     (Widget: Reusable playback controls)
-│   ├── ui_miniplayer.py   (Window: Floating mini-player)
-│   ├── ui_settings.py     (Window: Preferences dialog)
-│   ├── ui_window.py       (Window: Main application window)
-│   └── utils.py           (Helper functions for paths & downloads)
+│   ├── generation.py      (GenerationService for Piper/FFMPEG)
+│   ├── playback.py        (PlaybackService for MPV/IPC)
+│   ├── ui_window.py       (GtkPlayerWindow, the main UI)
+│   └── utils.py           (Helper functions)
 │
 ├── run_sophie.py          (Main executable to launch the app)
 │
-├── piper/                 (Sandboxed Piper binaries & models - ignored by Git)
+├── piper/                 (Your Piper data - ignored by Git)
 ├── venv/                  (Your Python venv - ignored by Git)
 └── sophie.sh              (Your launcher script)
 ```
 
 ## How to Run
 
-1. **Organize Files**: Ensure all files listed above are in their correct directories.    
-2. **Install Dependencies (3 Steps)**:    
-    **A. System Build Dependencies (Fedora/GNOME)** These are required to _build_ the PyGObject wrapper.
+
+1. **Organize Files**: Follow the `instructions.txt` file to place all the new scripts in their correct directories.    
+2. **Configure Paths**: Edit `sophie/config.py` to point to your `piper` executable and voice models.    
+3. **Install Dependencies (3 Steps)**:    
+    **A. System Build Dependencies (Fedora/GNOME)** These are required to _build_ the PyGObject wrapper. You must install these _before_ installing the Python requirements.
     
-    ```
-    sudo dnf install gcc cairo-devel pkg-config gobject-introspection-devel gtk4-devel python3-devel
-    ```
+	```
+	sudo dnf install gcc cairo-devel pkg-config gobject-introspection-devel gtk4-devel python3-devel
+	```
+    _(For Debian/Ubuntu, the package names would be different, e.g., `build-essential libcairo2-dev pkg-config libgirepository1.0-dev libgtk-4-dev`)_
     
-    **B. System Runtime Dependencies** The app needs these tools to function.
+    **B. System Runtime Dependencies** These are required to _run_ the app. The app will prompt you to install these if they are missing.
     
-    ```
-    sudo dnf install xclip mpv ffmpeg
-    ```
+    - `xclip`        
+    - `mpv`        
+    - `ffmpeg` _(You can install them with: `sudo dnf install xclip mpv ffmpeg`)_        
     
-    **C. Python Dependencies** Create your virtual environment and install the Python packages.
+    **C. Python Dependencies** Now, create your virtual environment and install the Python packages.
     
     ```
     # Create and activate the venv
@@ -76,55 +67,43 @@ Sophie/
     # Install from the requirements file
     pip install -r requirements.txt
     ```
-    
-3. **Compile and Install GSettings Schema** This is crucial. The app will not start without the schema installed.
-    
-    ```
+    **D. Compile and Install GSettings Schema**
+
+    This application uses GSettings to store user preferences. You must compile and install the schema file for the application to work.
+
+    ```bash
     # Navigate to the root Sophie/ directory
     cd /path/to/Sophie/
-    
+
     # 1. Copy the schema file to the system directory
     sudo cp com.sophie.ttsplayer.gschema.xml /usr/share/glib-2.0/schemas/
-    
+
     # 2. Compile the schemas
     sudo glib-compile-schemas /usr/share/glib-2.0/schemas/
     ```
-    
-4. **Run**: The first time you run the app, it will detect that Piper is missing and offer to download it automatically into the `Sophie/piper/` folder.
+4. **Run**:
     
     ```
     # Make sure your venv is active!
     python3 run_sophie.py
     ```
     
+## `sophie.sh` (Example)
 
-## `sophie.sh` (Launcher Example)
-
-You can use this script to launch the app from a keyboard shortcut (e.g., `Ctrl+Alt+X`).
+You still need your `sophie.sh` script to grab the text and launch this app. It should now simply run the new executable:
 
 ```
 #!/bin/bash
 
+# This script is intended to be run by a system hotkey (e.g., Ctrl+Alt+X).
+# It just needs to launch the main Python application.
+# The application itself will grab the selected text.
+
 # Navigate to the application directory
-cd /home/tiago/Projects/Sophie/
+cd /home/tiago/bin/Sophie/
 
-# Run the main Python script using the module method
-# This automatically handles the python path
-./venv/bin/python3 -m sophie
+# Run the main Python script
+# (Activate venv if you use one)
+# source ./venv/bin/activate
+python3 run_sophie.py
 ```
-
-## Future Roadmap
-
-We have exciting plans to make Sophie an even more powerful study companion:
-
-- **AI Integration**: Integrate LLMs (Large Language Models) to summarize selected text before reading or to extract key topics.    
-- **Smart Sectioning**: Automatically detect headers and sections in long texts to allow chapter-based navigation.    
-- **Highlight Follow-Along**: (Experimental) Visual highlighting of the text being read in real-time.    
-- **Multi-Language Support**: Easy UI for downloading and switching between different language models.    
-
-## Contributing
-
-Sophie is an open-source project, and contributions are welcome! Whether you are a developer, a designer, or just have a great idea, I'd love to hear from you.
-- **Found a bug?** Please open an Issue on GitHub.    
-- **Have a feature request?** Submit a suggestion in the Issues tab.    
-- **Want to improve the code?** Fork the

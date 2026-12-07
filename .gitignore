@@ -1,9 +1,10 @@
 # Python
-pycache/
+__pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 
-#Virtual Environment
+# Virtual Environment
 venv/
 .venv/
 
